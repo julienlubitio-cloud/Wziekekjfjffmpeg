@@ -1,0 +1,43 @@
+async function exportClip(id) {
+    const clip = S.clips.find(c => c.id === id);
+    if (!clip || !S.file) return;
+
+    // Affichage de l'overlay de chargement
+    Q('expOv').classList.add('on');
+    Q('expSub').textContent = 'Connexion à l\'API HD... Envoi du fichier original...';
+
+    const formData = new FormData();
+    formData.append('video', S.file); // Le fichier local
+    formData.append('settings', JSON.stringify({
+        start: clip.hl.start,
+        duration: clip.dur
+    }));
+
+    try {
+        // --- REMPLACE CETTE URL APRÈS TON DÉPLOIEMENT ---
+        const API_URL = "https://NOM-DE-TON-SERVICE.onrender.com/api/cut"; 
+        
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) throw new Error('Erreur API');
+
+        Q('expSub').textContent = 'Traitement HD terminé ! Téléchargement...';
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `clip_HD_${id}.mp4`;
+        a.click();
+
+        toast('✅ Exportation Haute Qualité réussie !', 's');
+    } catch (err) {
+        console.error(err);
+        toast('❌ Erreur : Le serveur API est injoignable.', 'e');
+    } finally {
+        Q('expOv').classList.remove('on');
+    }
+}
